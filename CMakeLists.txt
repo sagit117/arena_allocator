@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(reflect VERSION 0.1.0 LANGUAGES C)
+project(arena_allocator VERSION 0.1.0 LANGUAGES C)
 
 # Стандарт C23
 # set(CMAKE_C_STANDARD 23)
