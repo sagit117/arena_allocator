@@ -78,18 +78,33 @@ void arena_destroy(Arena *a) {
 
 bool ptr_list_push(PtrList *list, Arena *a, void *item) {
     if (list->count == list->capacity) {
-        size_t new_cap = (list->capacity == 0) ? 16 : list->capacity * 2;
-        void **new_items = arena_alloc(a, new_cap * sizeof(void *));
+        size_t new_cap = (list->capacity == 0) ? 256 : list->capacity * 2;
+        size_t old_bytes = list->capacity * sizeof(void *);
+        size_t new_bytes = new_cap * sizeof(void *);
+
+        ArenaChunk *c = a->current;
+        // Приводим к uint8_t *, как и тип поля c->data
+        if (list->items && (uint8_t *)list->items + old_bytes == c->data + c->offset) {
+            size_t extra_bytes = new_bytes - old_bytes;
+            if (c->offset + extra_bytes <= c->capacity) {
+                c->offset += extra_bytes;
+                list->capacity = new_cap;
+                list->items[list->count++] = item;
+                return true;
+            }
+        }
+
+        // Обычное выделение в арене, если между переаллокациями были другие аллокации
+        void **new_items = arena_alloc(a, new_bytes);
         if (!new_items) return false;
         
         if (list->items) {
-            memcpy(new_items, list->items, list->count * sizeof(void *));
+            memcpy(new_items, list->items, old_bytes);
         }
         list->items = new_items;
         list->capacity = new_cap;
     }
 
     list->items[list->count++] = item;
-
     return true;
 }
