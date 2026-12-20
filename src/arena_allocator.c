@@ -5,19 +5,25 @@
 
 static ArenaChunk *chunk_create(size_t capacity) {
     ArenaChunk *chunk = malloc(sizeof(ArenaChunk) + capacity);
+    
     if (!chunk) return NULL;
+
     chunk->next = NULL;
     chunk->capacity = capacity;
     chunk->offset = 0;
+
     return chunk;
 }
 
 bool arena_init(Arena *a, size_t default_chunk_size) {
     ArenaChunk *first = chunk_create(default_chunk_size);
+
     if (!first) return false;
+
     a->head = first;
     a->current = first;
     a->default_chunk_size = default_chunk_size;
+
     return true;
 }
 
@@ -41,25 +47,49 @@ void *arena_alloc(Arena *a, size_t size) {
 
     void *ptr = c->data + aligned_offset;
     c->offset = aligned_offset + size;
+
     return ptr;
 }
 
 char *arena_strdup(Arena *a, const char *str) {
     if (!str) return NULL;
+
     size_t len = strlen(str) + 1;
     char *copy = arena_alloc(a, len);
+
     if (copy) {
         memcpy(copy, str, len);
     }
+
     return copy;
 }
 
 void arena_destroy(Arena *a) {
     ArenaChunk *curr = a->head;
+
     while (curr) {
         ArenaChunk *next = curr->next;
         free(curr);
         curr = next;
     }
+
     a->head = a->current = NULL;
+}
+
+bool ptr_list_push(PtrList *list, Arena *a, void *item) {
+    if (list->count == list->capacity) {
+        size_t new_cap = (list->capacity == 0) ? 16 : list->capacity * 2;
+        void **new_items = arena_alloc(a, new_cap * sizeof(void *));
+        if (!new_items) return false;
+        
+        if (list->items) {
+            memcpy(new_items, list->items, list->count * sizeof(void *));
+        }
+        list->items = new_items;
+        list->capacity = new_cap;
+    }
+
+    list->items[list->count++] = item;
+
+    return true;
 }
